@@ -1,0 +1,13 @@
+# ServiceMonitor = Prometheus Operator ka object: "kis Service ke kis port ko, kis path pe, kitni der mein scrape karna hai"
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend
+  namespace: shop
+spec:
+  selector:
+    matchLabels: { app: backend }      # Service ke labels (pods ke nahi!)
+  endpoints:
+    - port: http                       # Service ke port ka NAAM
+      path: /metrics
+      interval: 15s

@@ -1,0 +1,32 @@
+# kube-prometheus-stack: laptop (kind) ke liye halki settings
+#   helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace -f k8s/monitoring-values.yaml
+prometheus:
+  prometheusSpec:
+    retention: 6h                       # laptop pe kam data rakho
+    scrapeInterval: 15s
+    serviceMonitorSelectorNilUsesHelmValues: false   # har namespace ke ServiceMonitor uthao (sirf chart wale nahi)
+    ruleSelectorNilUsesHelmValues: false             # har PrometheusRule uthao
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+      limits:   { memory: 1Gi }
+grafana:
+  adminPassword: admin123               # sirf demo! production mein Secret se
+  sidecar:
+    dashboards: { enabled: true, searchNamespace: ALL }   # kisi bhi namespace ki dashboard ConfigMap uthao
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+kube-state-metrics:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+prometheus-node-exporter:
+  resources:
+    requests: { cpu: 10m, memory: 16Mi }
+# kind mein ye control-plane components bahar se scrape nahi hote (warna alerts mein false "down" aata hai)
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeEtcd: { enabled: false }
+kubeProxy: { enabled: false }

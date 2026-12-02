@@ -1,0 +1,40 @@
+# GitOps: Argo CD is folder ko dekhta hai. Jo yahan likha hai, cluster mein wahi hoga.
+# CI (GitHub Actions) har naye backend build pe neeche ka newTag badal ke commit karta hai -> Argo CD sync.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../k8s/app              # Part 2 app (Part 1 base + ServiceMonitor)
+  - ../../k8s/gateway         # canary Deployment + HTTPRoute
+images:
+  - name: shop-backend
+    newName: ghcr.io/vishnurajpoot25/shop-backend
+    newTag: v3                 # CI isse commit SHA se badlega
+patches:
+  - target: { kind: Ingress, name: shop }   # Gateway API aa gaya, purana Ingress hatao (warna traffic chura leta hai)
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: shop
+  - target: { kind: Deployment, name: backend-canary }     # GitOps release mein canary nahi (canary Chapter 8 ka demo tha)
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: backend-canary, namespace: shop }
+  - target: { kind: Service, name: backend-canary }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: { name: backend-canary, namespace: shop }
+  - target: { kind: HTTPRoute, name: shop }                 # simple routing: /api -> backend, / -> frontend
+    patch: |-
+      - op: replace
+        path: /spec/rules
+        value:
+          - matches: [{ path: { type: PathPrefix, value: /api } }]
+            backendRefs: [{ name: backend, port: 3000 }]
+          - matches: [{ path: { type: PathPrefix, value: / } }]
+            backendRefs: [{ name: frontend, port: 80 }]

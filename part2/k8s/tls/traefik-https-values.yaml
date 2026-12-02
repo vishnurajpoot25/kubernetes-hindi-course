@@ -1,0 +1,11 @@
+# Gateway pe HTTPS listener (port 8443), certificate cert-manager wala Secret shop-tls
+#   helm upgrade traefik traefik/traefik -n traefik --reuse-values -f part2/k8s/tls/traefik-https-values.yaml
+gateway:
+  listeners:
+    websecure:
+      port: 8443
+      hostname: shop.local
+      protocol: HTTPS
+      namespacePolicy: { from: All }
+      certificateRefs:
+        - name: shop-tls

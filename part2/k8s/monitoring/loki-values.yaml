@@ -1,0 +1,31 @@
+# Loki (logs ka database), laptop ke liye: ek hi pod (SingleBinary), disk pe data
+#   helm install loki grafana/loki -n monitoring -f part2/k8s/monitoring/loki-values.yaml
+deploymentMode: SingleBinary
+loki:
+  auth_enabled: false                # multi-tenant band (ek hi team)
+  commonConfig:
+    replication_factor: 1
+  storage:
+    type: filesystem
+  schemaConfig:
+    configs:
+      - from: "2024-01-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index: { prefix: index_, period: 24h }
+  limits_config:
+    retention_period: 24h
+singleBinary:
+  replicas: 1
+  persistence: { size: 2Gi }
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+backend: { replicas: 0 }
+read: { replicas: 0 }
+write: { replicas: 0 }
+gateway: { enabled: false }
+chunksCache: { enabled: false }
+resultsCache: { enabled: false }
+lokiCanary: { enabled: false }
+test: { enabled: false }

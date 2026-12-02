@@ -1,0 +1,39 @@
+# Laptop pe HTTPS: apna chhota CA banao, phir usse shop.local ka certificate (asli domain pe Let's Encrypt, neeche file)
+#   kubectl apply -f part2/k8s/tls/issuers.yaml
+---
+# 1) Self-signed issuer: sirf CA ka pehla certificate banane ke liye
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata: { name: selfsigned }
+spec:
+  selfSigned: {}
+---
+# 2) Hamara CA certificate (isCA: true), Secret shop-ca mein
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: { name: shop-ca, namespace: cert-manager }
+spec:
+  isCA: true
+  commonName: "K8s Shop Demo CA"
+  secretName: shop-ca
+  duration: 8760h                     # 1 saal
+  privateKey: { algorithm: ECDSA, size: 256 }
+  issuerRef: { name: selfsigned, kind: ClusterIssuer }
+---
+# 3) CA issuer: ab is CA se baaki certificates sign honge
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata: { name: shop-ca }
+spec:
+  ca: { secretName: shop-ca }
+---
+# 4) shop.local ka certificate, Gateway ke namespace (traefik) mein Secret shop-tls
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata: { name: shop-tls, namespace: traefik }
+spec:
+  secretName: shop-tls
+  dnsNames: ["shop.local"]
+  duration: 2160h                     # 90 din
+  renewBefore: 360h                   # 15 din pehle apne aap renew
+  issuerRef: { name: shop-ca, kind: ClusterIssuer }

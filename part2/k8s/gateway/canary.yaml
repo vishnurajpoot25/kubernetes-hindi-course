@@ -1,0 +1,62 @@
+# Gateway API se canary: backend v4 ko sirf 10% traffic, aur "x-canary: true" header wale ko 100%
+# Migration: purana Ingress hatao, ab saara traffic Gateway API se
+#   kubectl delete ingress shop -n shop
+#   kubectl apply -f part2/k8s/gateway/canary.yaml
+#   for i in $(seq 1 200); do curl -s localhost:8080/api/info; echo; done | grep -o '"version":"v."' | sort | uniq -c
+#   curl -s -H 'x-canary: true' localhost:8080/api/info
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: backend-canary, namespace: shop }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: backend-canary } }
+  template:
+    metadata: { labels: { app: backend-canary } }
+    spec:
+      containers:
+        - name: backend
+          image: shop-backend:v4
+          imagePullPolicy: IfNotPresent
+          ports: [{ name: http, containerPort: 3000 }]
+          envFrom: [{ configMapRef: { name: backend-config } }]
+          env:
+            - name: DB_USER
+              valueFrom: { secretKeyRef: { name: shop-secret, key: DB_USER } }
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: shop-secret, key: DB_PASSWORD } }
+          readinessProbe: { httpGet: { path: /api/ready, port: http }, periodSeconds: 5 }
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: backend-canary, namespace: shop }
+spec:
+  selector: { app: backend-canary }
+  ports: [{ name: http, port: 3000, targetPort: http }]
+---
+# HTTPRoute = Gateway API ka routing rule (Ingress ka naya, zyada taaqatwar roop)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: shop, namespace: shop }
+spec:
+  parentRefs:                          # kis Gateway se judna hai (doosre namespace mein bhi ho sakta hai)
+    - name: traefik-gateway
+      namespace: traefik
+  rules:
+    - matches:                         # 1) tester: header "x-canary: true" -> seedha canary
+        - path: { type: PathPrefix, value: /api }
+          headers: [{ name: x-canary, value: "true" }]
+      backendRefs:
+        - { name: backend-canary, port: 3000 }
+    - matches:                         # 2) baaki /api traffic: 90% stable, 10% canary
+        - path: { type: PathPrefix, value: /api }
+      backendRefs:
+        - { name: backend, port: 3000, weight: 90 }
+        - { name: backend-canary, port: 3000, weight: 10 }
+    - matches:                         # 3) baaki sab frontend
+        - path: { type: PathPrefix, value: / }
+      backendRefs:
+        - { name: frontend, port: 80 }

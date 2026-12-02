@@ -1,0 +1,20 @@
+# Part 2: wahi Part 1 ka app (k8s/app), bas observability ke badlav:
+#   - backend image v3 (/metrics + JSON logs + chaos switch)
+#   - backend Service pe label "app: backend" (ServiceMonitor isi label se Service dhoondhta hai)
+#   - ServiceMonitor: Prometheus ko batao ki backend ke /metrics har 15s padho
+#   kubectl apply -k part2/k8s/app
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../k8s/app
+  - servicemonitor.yaml
+images:
+  - name: shop-backend
+    newTag: v3
+patches:
+  - target: { kind: Service, name: backend }
+    patch: |-
+      - op: add
+        path: /metadata/labels
+        value:
+          app: backend
