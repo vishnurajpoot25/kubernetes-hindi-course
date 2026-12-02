@@ -1,0 +1,16 @@
+# Argo CD, laptop ke liye halka: sirf server, repo-server, controller, redis
+#   helm install argocd argo/argo-cd -n argocd --create-namespace -f part2/k8s/argocd/argocd-values.yaml
+dex: { enabled: false }               # SSO login ki zaroorat nahi (admin password se login)
+notifications: { enabled: false }
+applicationSet: { enabled: false }
+configs:
+  params:
+    server.insecure: true             # laptop pe port-forward se HTTP
+controller:
+  resources: { requests: { cpu: 50m, memory: 128Mi } }
+repoServer:
+  resources: { requests: { cpu: 20m, memory: 64Mi } }
+server:
+  resources: { requests: { cpu: 20m, memory: 64Mi } }
+redis:
+  resources: { requests: { cpu: 10m, memory: 32Mi } }

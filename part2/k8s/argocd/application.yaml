@@ -1,0 +1,22 @@
+# Argo CD Application: "is Git folder ko is cluster/namespace mein hamesha sach rakho"
+#   kubectl apply -f part2/k8s/argocd/application.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shop
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/vishnurajpoot25/kubernetes-hindi-course.git
+    targetRevision: main               # kaunsi branch
+    path: part2/gitops/shop            # kaunsa folder (kustomization.yaml)
+  destination:
+    server: https://kubernetes.default.svc   # yahi cluster
+    namespace: shop
+  syncPolicy:
+    automated:
+      prune: true                      # git se file hati -> cluster se bhi hatao
+      selfHeal: true                   # kisi ne haath se badla -> wapas git jaisa karo
+    syncOptions:
+      - ServerSideApply=true
