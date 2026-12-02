@@ -8,7 +8,7 @@ resources:
 images:
   - name: shop-backend
     newName: ghcr.io/vishnurajpoot25/shop-backend
-    newTag: v3                 # CI isse commit SHA se badlega
+    newTag: 3751321                 # CI isse commit SHA se badlega
 patches:
   - target: { kind: Ingress, name: shop }   # Gateway API aa gaya, purana Ingress hatao (warna traffic chura leta hai)
     patch: |-
