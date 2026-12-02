@@ -2,6 +2,7 @@
 #   - backend image v3 (/metrics + JSON logs + chaos switch)
 #   - backend Service pe label "app: backend" (ServiceMonitor isi label se Service dhoondhta hai)
 #   - ServiceMonitor: Prometheus ko batao ki backend ke /metrics har 15s padho
+#   - MySQL ki disk 'local' type (kind ki default hostPath disk ka Velero file-backup nahi leta)
 #   kubectl apply -k part2/k8s/app
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
@@ -18,3 +19,9 @@ patches:
         path: /metadata/labels
         value:
           app: backend
+  - target: { kind: StatefulSet, name: mysql }
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/metadata/annotations
+        value:
+          volumeType: local

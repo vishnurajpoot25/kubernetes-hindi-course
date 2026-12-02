@@ -1,0 +1,9 @@
+# VPA (Vertical Pod Autoscaler): pod ka SIZE (requests) batata/badalta hai. Yahan sirf "Off" = recommendation, kuch badlega nahi.
+#   kubectl apply -f part2/k8s/autoscaling/vpa.yaml ; kubectl -n shop describe vpa backend
+apiVersion: autoscaling.k8s.io/v1
+kind: VerticalPodAutoscaler
+metadata: { name: backend, namespace: shop }
+spec:
+  targetRef: { apiVersion: apps/v1, kind: Deployment, name: backend }
+  updatePolicy:
+    updateMode: "Off"            # Off = sirf salah. Auto/Recreate = pods restart karke requests badlega (HPA CPU ke saath mat chalao)

@@ -1,0 +1,53 @@
+# PriorityClass + preemption: cluster bhara ho to zaroori pod kam zaroori pods ko hata ke jagah leta hai
+#   kubectl apply -f part2/k8s/reliability/priority.yaml        (batch pods cluster bhar dete hain)
+#   kubectl scale deploy/payments -n reliability --replicas=2    (critical aate hi batch pods nikale jaate hain)
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: critical }
+value: 100000                       # bada number = zyada zaroori
+description: "Payments jaise zaroori apps"
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata: { name: batch-low }
+value: 100
+preemptionPolicy: Never             # ye khud kisi ko nahi hatayega
+description: "Reports, batch jobs: jagah kam ho to pehle ye jayenge"
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: reliability }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: batch-report, namespace: reliability }
+spec:
+  replicas: 4
+  selector: { matchLabels: { app: batch-report } }
+  template:
+    metadata: { labels: { app: batch-report } }
+    spec:
+      priorityClassName: batch-low
+      containers:
+        - name: report
+          image: busybox:1.36
+          command: ["sh", "-c", "sleep 3600"]
+          resources:
+            requests: { cpu: "3", memory: 32Mi }     # bade requests: 4 pods = workers lagbhag bhar jaate hain
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payments, namespace: reliability }
+spec:
+  replicas: 0                       # demo mein baad mein badhayenge
+  selector: { matchLabels: { app: payments } }
+  template:
+    metadata: { labels: { app: payments } }
+    spec:
+      priorityClassName: critical
+      containers:
+        - name: api
+          image: nginx:1.27-alpine
+          resources:
+            requests: { cpu: "3", memory: 32Mi }

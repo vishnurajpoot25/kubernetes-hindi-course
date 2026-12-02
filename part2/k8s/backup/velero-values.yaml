@@ -1,0 +1,31 @@
+# Velero: Kubernetes objects + volumes ka backup/restore
+#   helm install velero vmware-tanzu/velero -n velero --create-namespace -f part2/k8s/backup/velero-values.yaml
+initContainers:
+  - name: velero-plugin-for-aws          # S3 se baat karne ka plugin (AWS S3 ya S3-compatible)
+    image: velero/velero-plugin-for-aws:v1.14.5
+    volumeMounts:
+      - { mountPath: /target, name: plugins }
+configuration:
+  backupStorageLocation:
+    - name: default
+      provider: aws
+      bucket: velero
+      config:
+        region: us-east-1
+        s3ForcePathStyle: "true"
+        s3Url: http://seaweedfs.backup-storage.svc:8333   # asli AWS mein ye line nahi hoti
+  volumeSnapshotLocation: []             # kind mein disk snapshots nahi, isliye file-level backup
+  defaultVolumesToFsBackup: true         # PVC ka data node-agent (kopia) se file ki tarah copy
+credentials:
+  secretContents:
+    cloud: |
+      [default]
+      aws_access_key_id=velero-demo
+      aws_secret_access_key=velero-demo-secret
+snapshotsEnabled: false
+deployNodeAgent: true                    # har node pe agent jo volumes padhta hai
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+nodeAgent:
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }

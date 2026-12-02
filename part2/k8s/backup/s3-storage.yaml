@@ -1,0 +1,44 @@
+# Laptop pe S3 jaisi storage (SeaweedFS), Velero ke backups yahan jayenge. Asli cluster mein: AWS S3 bucket.
+#   kubectl apply -f part2/k8s/backup/s3-storage.yaml
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: backup-storage }
+---
+apiVersion: v1
+kind: Secret
+metadata: { name: s3-config, namespace: backup-storage }
+stringData:
+  s3.json: |
+    {"identities":[{"name":"velero","credentials":[{"accessKey":"velero-demo","secretKey":"velero-demo-secret"}],
+      "actions":["Admin","Read","Write","List","Tagging"]}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: seaweedfs, namespace: backup-storage }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: seaweedfs } }
+  template:
+    metadata: { labels: { app: seaweedfs } }
+    spec:
+      containers:
+        - name: seaweedfs
+          image: chrislusf/seaweedfs:4.56
+          args: ["server", "-dir=/data", "-s3", "-s3.config=/etc/s3/s3.json", "-master.volumeSizeLimitMB=64", "-volume.max=20"]
+          ports: [{ name: s3, containerPort: 8333 }]
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: s3-config, mountPath: /etc/s3 }
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+      volumes:
+        - { name: data, emptyDir: {} }
+        - { name: s3-config, secret: { secretName: s3-config } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: seaweedfs, namespace: backup-storage }
+spec:
+  selector: { app: seaweedfs }
+  ports: [{ name: s3, port: 8333, targetPort: s3 }]
