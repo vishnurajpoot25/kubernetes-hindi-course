@@ -1,0 +1,5 @@
+# Namespace = cluster ke andar hamare app ka alag "folder"
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop

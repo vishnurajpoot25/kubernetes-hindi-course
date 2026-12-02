@@ -1,0 +1,23 @@
+# LAB 07: "HPA bana diya par TARGETS mein <unknown> aur scale nahi hota"
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: calc, namespace: lab }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: calc } }
+  template:
+    metadata: { labels: { app: calc } }
+    spec:
+      containers:
+        - { name: calc, image: nginx:1.27-alpine }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: calc, namespace: lab }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: calc }
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 50 } }

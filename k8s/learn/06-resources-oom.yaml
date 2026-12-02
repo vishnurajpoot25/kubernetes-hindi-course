@@ -1,0 +1,29 @@
+# Chapter: CPU / Memory (requests aur limits) + OOMKilled demo
+#   requests = scheduler ko guarantee: "itna to chahiye hi". Isi se pod kis node pe jayega, decide hota hai.
+#   limits   = upper limit. CPU limit cross -> throttle (slow). Memory limit cross -> OOMKilled (restart).
+#   Units: CPU 1000m = 1 core (250m = 1/4 core). Memory Mi = mebibyte (128Mi).
+#
+#   kubectl apply -f k8s/learn/06-resources-oom.yaml
+#   kubectl port-forward pod/oom-demo 3000:3000
+#   curl 'localhost:3000/api/leak?mb=40'   (2-3 baar)   -> 100Mi limit cross
+#   kubectl get pod oom-demo -w                         -> STATUS OOMKilled, RESTARTS 1
+#   kubectl describe pod oom-demo | grep -A3 "Last State"   -> Exit Code 137 (= 128 + 9, SIGKILL)
+#   (kind mein Reason kabhi "Error" dikhta hai; EKS jaise asli cluster mein "OOMKilled")
+#   kubectl top pod / kubectl top node   (metrics-server chahiye)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: oom-demo
+spec:
+  containers:
+    - name: backend
+      image: shop-backend:v1       # hamara hi backend (kind mein load kiya hua)
+      imagePullPolicy: IfNotPresent
+      ports:
+        - containerPort: 3000
+      env:
+        - name: DB_HOST             # DB nahi chahiye is demo mein; app chalta rahega, bas ready nahi hoga
+          value: "nowhere"
+      resources:
+        requests: { cpu: 100m, memory: 64Mi }
+        limits:   { cpu: 200m, memory: 100Mi }

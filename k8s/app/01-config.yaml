@@ -1,0 +1,15 @@
+# ConfigMap = normal settings. Password yahan NAHI, wo Secret mein (command se banao, git mein mat daalo):
+#   kubectl create secret generic shop-secret -n shop \
+#     --from-literal=DB_USER=shop --from-literal=DB_PASSWORD='Shop@12345' --from-literal=DB_ROOT_PASSWORD='Root@12345'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  namespace: shop
+data:
+  DB_HOST: "mysql"          # Service ka naam = DNS naam (mysql.shop.svc.cluster.local)
+  DB_PORT: "3306"
+  DB_NAME: "shopdb"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  CACHE_TTL_SECONDS: "30"

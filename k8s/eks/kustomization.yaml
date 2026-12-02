@@ -1,0 +1,47 @@
+# Wahi k8s/app, bas EKS ke hisaab se badlav (kustomize overlay):
+#   1) images ECR se       2) Ingress class = alb       3) ALB health check paths       4) amd64 nodes
+# Pehle ACCOUNT_ID badlo:  sed -i "s/ACCOUNT_ID/$ACCOUNT_ID/g" k8s/eks/kustomization.yaml
+# Phir:                    kubectl apply -k k8s/eks
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../app
+  - storageclass.yaml
+  - ingressclass.yaml
+images:
+  - name: shop-backend
+    newName: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shop-backend
+    newTag: v1
+  - name: shop-frontend
+    newName: ACCOUNT_ID.dkr.ecr.ap-south-1.amazonaws.com/shop-frontend
+    newTag: v1
+patches:
+  - target: { kind: Ingress, name: shop }
+    patch: |-
+      - op: replace
+        path: /spec/ingressClassName
+        value: alb
+  - target: { kind: Service, name: backend }
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          alb.ingress.kubernetes.io/healthcheck-path: /api/health
+  - target: { kind: Service, name: frontend }
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          alb.ingress.kubernetes.io/healthcheck-path: /healthz
+  - target: { kind: Deployment }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          kubernetes.io/arch: amd64
+  - target: { kind: StatefulSet }
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          kubernetes.io/arch: amd64

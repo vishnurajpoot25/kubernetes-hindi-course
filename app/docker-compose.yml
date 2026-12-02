@@ -1,0 +1,27 @@
+# Kubernetes se pehle: laptop pe poora stack Docker Compose se chalao
+#   docker compose up --build   ->  http://localhost:8080
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: shopdb
+  redis:
+    image: redis:7-alpine
+  backend:
+    build: ./backend
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: password
+      DB_NAME: shopdb
+      REDIS_HOST: redis
+    depends_on: [mysql, redis]
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+  # Compose mein Ingress nahi hota, isliye ek chhota nginx "/api" ko backend pe bhejta hai
+  gateway:
+    build: ./gateway
+    ports: ["8080:80"]
+    depends_on: [frontend, backend]

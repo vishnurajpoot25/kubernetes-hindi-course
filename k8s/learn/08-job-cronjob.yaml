@@ -1,0 +1,39 @@
+# Chapter: Job (ek baar chalo, kaam khatam, ruk jao) + CronJob (schedule pe Job)
+#   kubectl apply -f k8s/learn/08-job-cronjob.yaml
+#   kubectl get jobs,pods
+#   kubectl logs job/db-report
+#   kubectl get cronjob                  -> har minute naya Job
+#   kubectl create job manual-run --from=cronjob/cleanup   -> abhi turant chalao
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: db-report
+spec:
+  backoffLimit: 3                # fail hua to 3 baar retry
+  ttlSecondsAfterFinished: 600   # 10 min baad khud saaf
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: report
+          image: busybox:1.36
+          command: ["sh", "-c", "echo 'Report bana rahe hain...'; sleep 5; echo 'Done: 42 orders aaj'"]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+spec:
+  schedule: "*/1 * * * *"        # cron format: har minute (real mein "0 2 * * *" = roz raat 2 baje)
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: cleanup
+              image: busybox:1.36
+              command: ["sh", "-c", "echo \"$(date) purani files saaf\""]

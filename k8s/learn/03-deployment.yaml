@@ -1,0 +1,34 @@
+# Chapter: Deployment = ReplicaSet + rolling update + rollback. Apps hamesha Deployment se chalao.
+#   kubectl apply -f k8s/learn/03-deployment.yaml
+#   kubectl get deploy,rs,pods
+#   kubectl set image deploy/web web=nginx:1.28-alpine      -> rolling update (naya RS banta hai)
+#   kubectl rollout status deploy/web
+#   kubectl rollout history deploy/web
+#   kubectl set image deploy/web web=nginx:galat-tag         -> ImagePullBackOff, purane pods chalte rehte hain
+#   kubectl rollout undo deploy/web                          -> wapas pichhla version
+#   kubectl scale deploy/web --replicas=6
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  annotations:
+    kubernetes.io/change-cause: "nginx 1.27 se shuru"
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # update ke time 1 extra pod ban sakta hai
+      maxUnavailable: 0    # ek bhi pod kam nahi hoga -> zero downtime
+  selector:
+    matchLabels: { app: web }
+  template:
+    metadata:
+      labels: { app: web }
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine
+          ports:
+            - containerPort: 80

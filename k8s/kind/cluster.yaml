@@ -1,0 +1,13 @@
+# Laptop pe 3-node Kubernetes cluster (1 control-plane + 2 workers), Docker containers ke andar.
+#   kind create cluster --name oneshot --config k8s/kind/cluster.yaml
+# Port 30080 (Ingress controller ka NodePort) laptop ke 8080 pe khulega -> http://localhost:8080
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP
+  - role: worker
+  - role: worker

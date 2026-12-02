@@ -1,0 +1,13 @@
+# EKS Auto Mode: MySQL ki PVC ke liye EBS disk (gp3). Isko default bana diya, taaki StatefulSet bina naam ke yahi use kare.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: auto-ebs-gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.eks.amazonaws.com
+volumeBindingMode: WaitForFirstConsumer    # disk usi zone mein bane jahan pod schedule hua
+reclaimPolicy: Delete                      # PVC delete -> EBS disk bhi delete (demo ke liye)
+parameters:
+  type: gp3
+  encrypted: "true"

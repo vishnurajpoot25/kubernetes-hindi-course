@@ -1,0 +1,9 @@
+# Troubleshooting labs: har file mein EK cheez jaan-boojh ke tooti hui hai.
+# Video pause karo, khud dhoondho, phir TROUBLESHOOTING.md mein jawab dekho.
+#   kubectl apply -f k8s/labs/00-namespace.yaml
+#   kubectl apply -f k8s/labs/lab01-service-selector.yaml     (ek-ek karke)
+#   kubectl config set-context --current --namespace=lab
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab

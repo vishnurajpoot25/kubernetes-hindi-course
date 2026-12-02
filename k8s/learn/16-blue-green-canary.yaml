@@ -1,0 +1,75 @@
+# Chapter: Deployment strategies (Rolling update ke alawa)
+#
+# A) Blue-Green: do poore versions saath chalao, Service ka selector ek jhatke mein badlo (turant rollback bhi)
+#   kubectl apply -f k8s/learn/16-blue-green-canary.yaml
+#   kubectl run tmp --rm -it --image=busybox:1.36 -- sh -c 'for i in 1 2 3; do wget -qO- http://shop-bg; done'   -> blue
+#   kubectl patch service shop-bg -p '{"spec":{"selector":{"app":"shop","color":"green"}}}'                     -> ab green
+#   (problem? wapas blue: same patch "blue" ke saath)
+#
+# B) Canary: naya version thode users ko. 4 stable + 1 canary pod, dono same label -> ~20% traffic canary pe
+#   kubectl run tmp --rm -it --image=busybox:1.36 -- sh -c 'for i in $(seq 1 20); do wget -qO- http://shop-canary; done'
+#   theek laga -> kubectl scale deploy/web-canary --replicas=4 ; kubectl scale deploy/web-stable --replicas=0
+#
+#   kubectl delete -f k8s/learn/16-blue-green-canary.yaml
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web-blue }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: shop, color: blue } }
+  template:
+    metadata: { labels: { app: shop, color: blue } }
+    spec:
+      containers:
+        - { name: web, image: "hashicorp/http-echo:1.0", args: ["-text=BLUE v1", "-listen=:8080"] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web-green }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: shop, color: green } }
+  template:
+    metadata: { labels: { app: shop, color: green } }
+    spec:
+      containers:
+        - { name: web, image: "hashicorp/http-echo:1.0", args: ["-text=GREEN v2", "-listen=:8080"] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: shop-bg }
+spec:
+  selector: { app: shop, color: blue }      # abhi blue live hai
+  ports: [{ port: 80, targetPort: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web-stable }
+spec:
+  replicas: 4
+  selector: { matchLabels: { app: catalog, track: stable } }
+  template:
+    metadata: { labels: { app: catalog, track: stable } }
+    spec:
+      containers:
+        - { name: web, image: "hashicorp/http-echo:1.0", args: ["-text=stable v1", "-listen=:8080"] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: web-canary }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: catalog, track: canary } }
+  template:
+    metadata: { labels: { app: catalog, track: canary } }
+    spec:
+      containers:
+        - { name: web, image: "hashicorp/http-echo:1.0", args: ["-text=CANARY v2", "-listen=:8080"] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: shop-canary }
+spec:
+  selector: { app: catalog }                # track ka zikr nahi -> stable + canary dono ko traffic
+  ports: [{ port: 80, targetPort: 8080 }]

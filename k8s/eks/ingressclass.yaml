@@ -1,0 +1,19 @@
+# EKS Auto Mode: Ingress -> internet-facing Application Load Balancer (ALB)
+apiVersion: eks.amazonaws.com/v1
+kind: IngressClassParams
+metadata:
+  name: alb
+spec:
+  scheme: internet-facing   # public ALB
+  targetType: ip            # ALB seedha pod IPs pe bhejta hai
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: alb
+spec:
+  controller: eks.amazonaws.com/alb
+  parameters:
+    apiGroup: eks.amazonaws.com
+    kind: IngressClassParams
+    name: alb

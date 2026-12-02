@@ -1,0 +1,20 @@
+# Chapter: Pod = Kubernetes ki sabse chhoti unit. Ek ya zyada containers, ek IP, ek saath chalte hain.
+#   kubectl apply -f k8s/learn/01-pod.yaml
+#   kubectl get pods -o wide
+#   kubectl describe pod hello
+#   kubectl logs hello
+#   kubectl exec -it hello -- sh
+#   kubectl port-forward pod/hello 8081:80     -> http://localhost:8081
+#   kubectl delete pod hello                    -> wapas nahi aayega! (isliye Deployment chahiye)
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello
+  labels:
+    app: hello          # label = sticker. Service/ReplicaSet isi se pods dhoondhte hain
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27-alpine
+      ports:
+        - containerPort: 80

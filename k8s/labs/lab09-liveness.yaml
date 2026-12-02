@@ -1,0 +1,19 @@
+# LAB 09: "App theek chal rahi thi, par pod har minute restart ho raha hai"
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: reports, namespace: lab }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: reports } }
+  template:
+    metadata: { labels: { app: reports } }
+    spec:
+      containers:
+        - name: reports
+          image: nginx:1.27-alpine
+          ports: [{ containerPort: 80 }]
+          livenessProbe:
+            httpGet: { path: /, port: 8080 }
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 2

@@ -1,0 +1,38 @@
+# Chapter: Namespace + ResourceQuota + LimitRange (team ke liye budget)
+#   kubectl apply -f k8s/learn/10-namespace-quota.yaml
+#   kubectl describe quota -n team-a
+#   kubectl run small -n team-a --image=nginx:1.27-alpine                  -> resources nahi likhe, LimitRange ne default laga diye
+#   kubectl get pod small -n team-a -o jsonpath='{.spec.containers[0].resources}'
+#   kubectl create deployment many -n team-a --image=nginx:1.27-alpine --replicas=12
+#   kubectl get pods -n team-a                 -> sirf 10 pods (quota: pods=10, cpu requests=1 core)
+#   kubectl get events -n team-a | grep -i quota   -> "exceeded quota"
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: team-a
+---
+apiVersion: v1
+kind: ResourceQuota          # poore namespace ki total limit
+metadata:
+  name: team-a-quota
+  namespace: team-a
+spec:
+  hard:
+    pods: "10"
+    requests.cpu: "1"
+    requests.memory: 1Gi
+    limits.cpu: "2"
+    limits.memory: 2Gi
+---
+apiVersion: v1
+kind: LimitRange             # jo pod resources na likhe, use ye default mil jaate hain
+metadata:
+  name: team-a-defaults
+  namespace: team-a
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { cpu: 100m, memory: 64Mi }
+      default:        { cpu: 200m, memory: 128Mi }
+      max:            { cpu: 500m, memory: 512Mi }

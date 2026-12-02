@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-config
+  labels: { app.kubernetes.io/instance: {{ .Release.Name }} }
+data:
+  DB_HOST: "mysql"
+  DB_PORT: "3306"
+  DB_NAME: "shopdb"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  CACHE_TTL_SECONDS: "30"

@@ -1,0 +1,26 @@
+# Chapter: DaemonSet = har node pe exactly 1 pod. Log collectors, monitoring agents ke liye.
+#   kubectl apply -f k8s/learn/07-daemonset.yaml
+#   kubectl get ds,pods -o wide      -> har worker node pe ek pod
+#   (naya node add hoga to us pe bhi apne aap pod aa jayega)
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-logger
+spec:
+  selector:
+    matchLabels: { app: node-logger }
+  template:
+    metadata:
+      labels: { app: node-logger }
+    spec:
+      containers:
+        - name: logger
+          image: busybox:1.36
+          command: ["sh", "-c", "while true; do echo \"$(date) node=$NODE_NAME zinda hai\"; sleep 30; done"]
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef: { fieldPath: spec.nodeName }   # Downward API: pod ko apne node ka naam
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { cpu: 50m, memory: 32Mi }

@@ -1,0 +1,42 @@
+# Chapter: Pod security
+#   securityContext = container ko kam se kam taaqat do (least privilege)
+#   Pod Security Admission = namespace label se rules: privileged / baseline / restricted
+#
+#   kubectl apply -f k8s/learn/15-security.yaml
+#   kubectl -n secure get pods                                 -> safe-app Running
+#   kubectl -n secure exec safe-app -- id                       -> uid=1000 (root nahi)
+#   kubectl -n secure exec safe-app -- touch /hack.txt          -> Read-only file system
+#   kubectl -n secure run bad --image=nginx:1.27-alpine --overrides='{"spec":{"containers":[{"name":"bad","image":"nginx:1.27-alpine","securityContext":{"privileged":true}}]}}'
+#        -> REJECT: violates PodSecurity "restricted"
+#   kubectl delete -f k8s/learn/15-security.yaml
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secure
+  labels:
+    pod-security.kubernetes.io/enforce: restricted     # sabse strict level, rule toda to pod banega hi nahi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: safe-app
+  namespace: secure
+spec:
+  securityContext:                    # pod level
+    runAsNonRoot: true                # root user se chalne hi nahi dega
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile: { type: RuntimeDefault }   # risky system calls block
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "echo 'safe hoon'; sleep 3600"]
+      securityContext:                # container level
+        allowPrivilegeEscalation: false   # sudo jaisa upar nahi ja sakta
+        readOnlyRootFilesystem: true      # container ki files badal nahi sakte (malware likh nahi sakta)
+        capabilities:
+          drop: ["ALL"]                   # Linux ki saari extra powers hatao
+      resources:
+        requests: { cpu: 10m, memory: 16Mi }
+        limits:   { cpu: 50m, memory: 32Mi }

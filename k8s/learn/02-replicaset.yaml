@@ -1,0 +1,22 @@
+# Chapter: ReplicaSet = "hamesha N copies chalni chahiye". Pod mara -> naya ban jaata hai (self-healing).
+#   kubectl apply -f k8s/learn/02-replicaset.yaml
+#   kubectl get rs,pods
+#   kubectl delete pod <koi-ek-pod>             -> turant naya pod ban jaata hai
+#   kubectl scale rs hello-rs --replicas=5
+#   kubectl delete -f k8s/learn/02-replicaset.yaml
+# Real life mein ReplicaSet seedha nahi banate; Deployment khud ReplicaSet banata hai.
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: hello-rs
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: hello-rs }   # in labels wale pods ginega
+  template:                          # naya pod isi template se banega
+    metadata:
+      labels: { app: hello-rs }
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27-alpine

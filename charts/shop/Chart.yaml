@@ -1,0 +1,6 @@
+apiVersion: v2
+name: shop
+description: K8s Shop (Node.js + React + MySQL + Redis) - Kubernetes one-shot video
+type: application
+version: 0.1.0        # chart ka version
+appVersion: "v1"      # app ka version

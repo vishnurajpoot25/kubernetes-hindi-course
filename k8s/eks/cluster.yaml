@@ -1,0 +1,10 @@
+# EKS cluster ek command se (eksctl):   eksctl create cluster -f k8s/eks/cluster.yaml   (~15-20 min)
+# Auto Mode = AWS khud nodes (EC2) banata/hatata hai, aur ALB (Ingress) + EBS (disk) controllers bhi khud chalata hai.
+# Delete (bill band!):                    eksctl delete cluster -f k8s/eks/cluster.yaml --disable-nodegroup-eviction
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+metadata:
+  name: k8s-oneshot
+  region: ap-south-1        # Mumbai
+autoModeConfig:
+  enabled: true             # default node pools: general-purpose + system

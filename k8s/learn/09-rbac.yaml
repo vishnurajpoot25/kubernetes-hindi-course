@@ -1,0 +1,32 @@
+# Chapter: RBAC = kaun (user/ServiceAccount) kya (verbs) kis cheez (resources) pe kar sakta hai
+#   kubectl apply -f k8s/learn/09-rbac.yaml
+#   kubectl auth can-i list pods   --as=system:serviceaccount:default:pod-reader   -> yes
+#   kubectl auth can-i delete pods --as=system:serviceaccount:default:pod-reader   -> no
+#   kubectl auth can-i list secrets --as=system:serviceaccount:default:pod-reader  -> no
+---
+apiVersion: v1
+kind: ServiceAccount        # pods/apps ki identity
+metadata:
+  name: pod-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role                  # Role = ek namespace ke andar permissions (poore cluster ke liye: ClusterRole)
+metadata:
+  name: read-pods
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding           # Role ko ServiceAccount/user se jodo
+metadata:
+  name: pod-reader-binding
+subjects:
+  - kind: ServiceAccount
+    name: pod-reader
+    namespace: default
+roleRef:
+  kind: Role
+  name: read-pods
+  apiGroup: rbac.authorization.k8s.io

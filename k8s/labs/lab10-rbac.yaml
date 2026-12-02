@@ -1,0 +1,30 @@
+# LAB 10: "Monitoring pod CrashLoopBackOff mein, logs mein Forbidden"
+apiVersion: v1
+kind: ServiceAccount
+metadata: { name: monitor, namespace: lab }
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: { name: pod-reader, namespace: lab }
+rules:
+  - apiGroups: [""]
+    resources: ["pod"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: { name: monitor-pod-reader, namespace: lab }
+subjects:
+  - { kind: ServiceAccount, name: monitor, namespace: lab }
+roleRef: { kind: Role, name: pod-reader, apiGroup: rbac.authorization.k8s.io }
+---
+apiVersion: v1
+kind: Pod
+metadata: { name: monitor, namespace: lab }
+spec:
+  serviceAccountName: monitor
+  restartPolicy: OnFailure          # fail hua to dobara try (CrashLoopBackOff), pass hua to Completed
+  containers:
+    - name: kubectl
+      image: registry.k8s.io/kubectl:v1.31.4
+      args: ["get", "pods", "-n", "lab"]

@@ -1,0 +1,67 @@
+# MySQL = StatefulSet. Deployment se fark:
+#   - pod ka naam fixed: mysql-0 (random nahi)
+#   - har pod ki apni disk (PVC), pod restart/delete ho to bhi data bachta hai
+#   - headless Service (clusterIP: None) se har pod ka apna DNS: mysql-0.mysql
+# Production mein DB aksar managed service (RDS) pe rakhte hain; yahan seekhne ke liye cluster mein.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: shop
+spec:
+  clusterIP: None
+  selector: { app: mysql }
+  ports:
+    - port: 3306
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mysql
+  namespace: shop
+spec:
+  serviceName: mysql
+  replicas: 1
+  selector:
+    matchLabels: { app: mysql }
+  template:
+    metadata:
+      labels: { app: mysql }
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_DATABASE
+              valueFrom: { configMapKeyRef: { name: backend-config, key: DB_NAME } }
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: { secretKeyRef: { name: shop-secret, key: DB_ROOT_PASSWORD } }
+            - name: MYSQL_USER
+              valueFrom: { secretKeyRef: { name: shop-secret, key: DB_USER } }
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: shop-secret, key: DB_PASSWORD } }
+          resources:
+            requests: { cpu: 250m, memory: 512Mi }
+            limits:   { cpu: "1",  memory: 1Gi }
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$MYSQL_ROOT_PASSWORD\" --silent"]
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: { port: 3306 }
+            initialDelaySeconds: 60
+            periodSeconds: 20
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+  volumeClaimTemplates:          # har pod ke liye ek PVC apne aap banega: data-mysql-0
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi         # storageClassName nahi diya -> cluster ki default StorageClass

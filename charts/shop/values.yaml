@@ -1,0 +1,31 @@
+# Helm = Kubernetes ka package manager. YAML ek baar likho, environment ke hisaab se sirf values badlo:
+#   helm install shop charts/shop -n shop-helm --create-namespace
+#   helm upgrade shop charts/shop -n shop-helm --set backend.image.tag=v2
+#   helm history shop -n shop-helm   |   helm rollback shop 1 -n shop-helm   |   helm uninstall shop -n shop-helm
+# Secret "shop-secret" pehle namespace mein bana hona chahiye (01-config.yaml dekho).
+
+backend:
+  image: { repository: shop-backend, tag: v1, pullPolicy: IfNotPresent }
+  replicas: 2
+  resources:
+    requests: { cpu: 200m, memory: 128Mi }
+    limits:   { cpu: 500m, memory: 256Mi }
+  hpa: { enabled: true, min: 2, max: 10, cpu: 60 }
+
+frontend:
+  image: { repository: shop-frontend, tag: v1, pullPolicy: IfNotPresent }
+  replicas: 2
+  resources:
+    requests: { cpu: 50m, memory: 32Mi }
+    limits:   { cpu: 200m, memory: 128Mi }
+
+mysql:
+  storage: 2Gi
+  storageClassName: ""     # khaali = cluster ki default StorageClass
+
+ingress:
+  enabled: true
+  className: traefik       # EKS pe: alb
+  annotations: {}
+
+nodeSelector: {}           # EKS pe: { kubernetes.io/arch: amd64 }

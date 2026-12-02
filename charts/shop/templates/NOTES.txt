@@ -1,0 +1,7 @@
+K8s Shop install ho gaya: release "{{ .Release.Name }}", namespace "{{ .Release.Namespace }}"
+Backend image: {{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}
+
+Pods dekho:   kubectl get pods -n {{ .Release.Namespace }}
+{{- if .Values.ingress.enabled }}
+Ingress:      kubectl get ingress -n {{ .Release.Namespace }}
+{{- end }}

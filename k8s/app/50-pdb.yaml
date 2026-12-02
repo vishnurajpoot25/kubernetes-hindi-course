@@ -1,0 +1,11 @@
+# PodDisruptionBudget: node maintenance/upgrade (kubectl drain) ke time bhi kam se kam 1 backend pod chalta rahe
+#   kubectl drain <node> --ignore-daemonsets --delete-emptydir-data   -> PDB respect hota hai
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: backend
+  namespace: shop
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: backend }

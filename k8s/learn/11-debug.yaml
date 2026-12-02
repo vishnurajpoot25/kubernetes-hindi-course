@@ -1,0 +1,39 @@
+# Chapter: Debugging. 3 jaan-boojh ke toote hue pods, har error ko pehchano aur theek karna seekho.
+#   kubectl apply -f k8s/learn/11-debug.yaml
+#   kubectl get pods                         -> CrashLoopBackOff / ImagePullBackOff / Pending
+#   kubectl logs crash                       -> crash se pehle kya print hua
+#   kubectl logs crash --previous            -> pichhle (mare hue) container ke logs (STATUS Error/CrashLoopBackOff baari-baari)
+#   kubectl describe pod bad-image           -> Events: "Failed to pull image ... not found"
+#   kubectl describe pod hungry              -> Events: "0/3 nodes are available: Insufficient cpu"
+#   kubectl get events --sort-by=.lastTimestamp
+#   kubectl delete -f k8s/learn/11-debug.yaml
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crash
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c", "echo 'DB_URL missing! band ho raha hoon'; exit 1"]   # app start hote hi crash
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: bad-image
+spec:
+  containers:
+    - name: app
+      image: nginx:ye-tag-exist-nahi-karta      # galat image tag
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hungry
+spec:
+  containers:
+    - name: app
+      image: nginx:1.27-alpine
+      resources:
+        requests: { cpu: "50" }                # 50 cores maang liye, kisi node pe itna nahi
