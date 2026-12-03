@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
-        with: { node-version: 20 }
+        with: { node-version: 24 }
       - name: Test (install + syntax check)
         run: |
           npm ci
